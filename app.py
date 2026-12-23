@@ -1,5 +1,7 @@
-import html
 import re
+import time
+from typing import Dict, List, Optional, Tuple
+
 import streamlit as st
 import streamlit.components.v1 as components
 
@@ -8,18 +10,17 @@ import streamlit.components.v1 as components
 # ---------------------------------------------------------------------------
 st.set_page_config(
     page_title="CONNECTING – Christmas Bible Crossword",
-    page_icon="⭐",
+    page_icon="🎄",
     layout="wide",
     initial_sidebar_state="collapsed",
 )
 
 # ---------------------------------------------------------------------------
-# GAME DATA (EXACT 10 CLUES & TRILINGUAL TEXTS)
+# GAME DATA (EXACT 10 CLUES & MULTILINGUAL TRANSLATIONS)
 # ---------------------------------------------------------------------------
-CONNECTING_WORD = "BORNTOSAVE"
-CONNECTING_DISPLAY = "BORN TO SAVE"
+CONNECTING_WORD = "REDEMPTION"
 
-CLUES = [
+CLUES_DATA: List[Dict] = [
     {
         "id": 1,
         "answer": "DOVES",
@@ -27,9 +28,18 @@ CLUES = [
         "length_label": "5 LETTERS",
         "difficulty": "MEDIUM",
         "reference": "Luke 2:24",
-        "en": "The poor family's temple offering Mary and Joseph brought for baby Jesus—proving the Word became flesh in poverty (5).",
-        "hi": "मरियम और यूसुफ़ बालक यीशु के लिए मंदिर में कौन-सी भेंट लेकर आए थे, जो गरीब परिवारों के लिए निर्धारित थी और उनकी गरीबी को दर्शाती थी? (5)",
-        "ta": "குழந்தை இயேசுவுக்காக மரியாளும் யோசேப்பும் ஆலயத்தில் செலுத்திய, ஏழைக் குடும்பங்களுக்காக அனுமதிக்கப்பட்ட காணிக்கை எது? (5)",
+        "english": (
+            "The poor family's temple offering Mary and Joseph brought for baby "
+            "Jesus—proving the Word became flesh in poverty (5)."
+        ),
+        "hindi": (
+            "मरियम और यूसुफ़ बालक यीशु के लिए मंदिर में कौन-सी भेंट लेकर आए थे, "
+            "जो गरीब परिवारों के लिए निर्धारित थी और उनकी गरीबी को दर्शाती थी? (5)"
+        ),
+        "tamil": (
+            "குழந்தை இயேசுவுக்காக மரியாளும் யோசேப்பும் ஆலயத்தில் செலுத்திய, "
+            "ஏழைக் குடும்பங்களுக்காக அனுமதிக்கப்பட்ட காணிக்கை எது? (5)"
+        ),
     },
     {
         "id": 2,
@@ -38,9 +48,16 @@ CLUES = [
         "length_label": "6 LETTERS",
         "difficulty": "MEDIUM",
         "reference": "Luke 2:13",
-        "en": "What the heavenly host actually gave God in Luke 2:13—contrary to every Christmas carol (6).",
-        "hi": "लूका 2:13 के अनुसार स्वर्गीय सेना ने वास्तव में परमेश्वर को क्या अर्पित किया? (6)",
-        "ta": "லூக்கா 2:13-ன்படி பரலோக சேனை உண்மையில் தேவனுக்குச் செலுத்தியது என்ன? (6)",
+        "english": (
+            "What the heavenly host actually gave God in Luke 2:13—contrary to "
+            "every Christmas carol (6)."
+        ),
+        "hindi": (
+            "लूका 2:13 के अनुसार स्वर्गीय सेना ने वास्तव में परमेश्वर को क्या अर्पित किया? (6)"
+        ),
+        "tamil": (
+            "லூக்கா 2:13-ன்படி பரலோக சேனை உண்மையில் தேவனுக்குச் செலுத்தியது என்ன? (6)"
+        ),
     },
     {
         "id": 3,
@@ -49,20 +66,38 @@ CLUES = [
         "length_label": "5 LETTERS",
         "difficulty": "EASY",
         "reference": "Matthew 2:11; John 19:39",
-        "en": "The Wise Men's gift that was actually a burial spice—foreshadowing that the Word became flesh to die (5).",
-        "hi": "ज्योतिषियों द्वारा दिया गया वह उपहार कौन-सा था, जिसका उपयोग शव को दफनाने से पहले तैयार करने में भी किया जाता था? (5)",
-        "ta": "சாஸ்திரிகள் கொடுத்த பரிசுகளில், இறந்த உடலை அடக்கம் செய்வதற்கு முன் தயாரிக்கவும் பயன்படுத்தப்பட்ட வாசனைப்பொருள் எது? (5)",
+        "english": (
+            "The Wise Men's gift that was actually a burial spice—foreshadowing "
+            "that the Word became flesh to die (5)."
+        ),
+        "hindi": (
+            "ज्योतिषियों द्वारा दिया गया वह उपहार कौन-सा था, जिसका उपयोग शव को "
+            "दफनाने से पहले तैयार करने में भी किया जाता था? (5)"
+        ),
+        "tamil": (
+            "சாஸ்திரிகள் கொடுத்த பரிசுகளில், இறந்த உடலை அடக்கம் செய்வதற்கு முன் "
+            "தயாரிக்கவும் பயன்படுத்தப்பட்ட வாசனைப்பொருள் எது? (5)"
+        ),
     },
     {
         "id": 4,
         "answer": "AUGUSTUS",
         "grid_answer": "AUGUSTUS",
         "length_label": "8 LETTERS",
-        "difficulty": "MEDIUM",
+        "difficulty": "HARD",
         "reference": "Luke 2:1",
-        "en": "The Roman emperor whose census unknowingly fulfilled prophecy by moving Mary and Joseph to Bethlehem (8).",
-        "hi": "किस रोमी सम्राट की जनगणना के कारण मरियम और यूसुफ़ बेतलेहेम पहुँचे और इस प्रकार भविष्यवाणी पूरी हुई? (8)",
-        "ta": "எந்த ரோமப் பேரரசரின் குடிமதிப்பீட்டின் காரணமாக மரியாளும் யோசேப்பும் பெத்லெகேமுக்குச் சென்றனர், இதனால் தீர்க்கதரிசனம் நிறைவேறியது? (8)",
+        "english": (
+            "The Roman emperor whose census unknowingly fulfilled prophecy by "
+            "moving Mary and Joseph to Bethlehem (8)."
+        ),
+        "hindi": (
+            "किस रोमी सम्राट की जनगणना के कारण मरियम और यूसुफ़ बेतलेहेम पहुँचे "
+            "और इस प्रकार भविष्यवाणी पूरी हुई? (8)"
+        ),
+        "tamil": (
+            "எந்த ரோமப் பேரரசரின் குடிமதிப்பீட்டின் காரணமாக மரியாளும் யோசேப்பும் "
+            "பெத்லெகேமுக்குச் சென்றனர், இதனால் தீர்க்கதரிசனம் நிறைவேறியது? (8)"
+        ),
     },
     {
         "id": 5,
@@ -71,20 +106,37 @@ CLUES = [
         "length_label": "6 LETTERS",
         "difficulty": "MEDIUM",
         "reference": "Luke 2:25–35",
-        "en": "The devout man promised by the Holy Spirit that he wouldn't die before seeing the Lord's Messiah (6).",
-        "hi": "वह भक्तिमान व्यक्ति कौन था, जिसे पवित्र आत्मा ने वचन दिया था कि वह प्रभु के मसीह को देखने से पहले मृत्यु को प्राप्त नहीं होगा? (6)",
-        "ta": "கர்த்தருடைய மேசியாவைக் காண்பதற்கு முன் மரிக்கமாட்டார் என்று பரிசுத்த ஆவியானவர் வாக்குத்தத்தம் அளித்த பக்தியுள்ள மனிதர் யார்? (6)",
+        "english": (
+            "The devout man promised by the Holy Spirit that he wouldn't die "
+            "before seeing the Lord's Messiah (6)."
+        ),
+        "hindi": (
+            "वह भक्तिमान व्यक्ति कौन था, जिसे पवित्र आत्मा ने वचन दिया था कि वह "
+            "प्रभु के मसीह को देखने से पहले मृत्यु को प्राप्त नहीं होगा? (6)"
+        ),
+        "tamil": (
+            "கர்த்தருடைய மேசியாவைக் காண்பதற்கு முன் மரிக்கமாட்டார் என்று பரிசுத்த "
+            "ஆவியானவர் வாக்குத்தத்தம் அளித்த பக்தியுள்ள மனிதர் யார்? (6)"
+        ),
     },
     {
         "id": 6,
         "answer": "HOUSE",
         "grid_answer": "HOUSE",
         "length_label": "5 LETTERS",
-        "difficulty": "HARD",
+        "difficulty": "EASY",
         "reference": "Matthew 2:11",
-        "en": "Where the Wise Men actually found Jesus—not a stable or a barn (5).",
-        "hi": "ज्योतिषियों ने यीशु को वास्तव में कहाँ पाया था, न कि अस्तबल या पशुओं के बाड़े में? (5)",
-        "ta": "சாஸ்திரிகள் இயேசுவை உண்மையில் எங்கே கண்டார்கள்? தொழுவத்திலோ மாட்டுக் கொட்டகையிலோ அல்ல. (5)",
+        "english": (
+            "Where the Wise Men actually found Jesus—not a stable or a barn (5)."
+        ),
+        "hindi": (
+            "ज्योतिषियों ने यीशु को वास्तव में कहाँ पाया था, न कि अस्तबल या पशुओं "
+            "के बाड़े में? (5)"
+        ),
+        "tamil": (
+            "சாஸ்திரிகள் இயேசுவை உண்மையில் எங்கே கண்டார்கள்? தொழுவத்திலோ "
+            "மாட்டுக் கொட்டகையிலோ அல்ல. (5)"
+        ),
     },
     {
         "id": 7,
@@ -93,9 +145,15 @@ CLUES = [
         "length_label": "7 LETTERS",
         "difficulty": "HARD",
         "reference": "Matthew 1:20",
-        "en": "The name of the angel who appeared to Joseph in a dream (7).",
-        "hi": "यूसुफ़ को सपने में दिखाई देने वाले स्वर्गदूत का नाम क्या था? (7)",
-        "ta": "யோசேப்புக்குக் கனவில் தோன்றிய தூதனுடைய பெயர் என்ன? (7)",
+        "english": (
+            "The name of the angel who appeared to Joseph in a dream (7)."
+        ),
+        "hindi": (
+            "यूसुफ़ को सपने में दिखाई देने वाले स्वर्गदूत का नाम क्या था? (7)"
+        ),
+        "tamil": (
+            "யோசேப்புக்குக் கனவில் தோன்றிய தூதனுடைய பெயர் என்ன? (7)"
+        ),
     },
     {
         "id": 8,
@@ -104,20 +162,37 @@ CLUES = [
         "length_label": "5 LETTERS",
         "difficulty": "EASY",
         "reference": "John 6:35",
-        "en": 'Bethlehem literally means "House of ___," foreshadowing Jesus calling himself the ___ of Life (5).',
-        "hi": 'बेतलेहेम का अर्थ "___ का घर" है। यीशु ने स्वयं को जीवन की ___ कहा। (5)',
-        "ta": 'பெத்லெகேம் என்பதன் பொருள் "___ வீடு" என்பதாகும். இயேசு தம்மை ஜீவனின் ___ என்று அழைத்தார். (5)',
+        "english": (
+            "Bethlehem literally means \"House of ___,\" foreshadowing Jesus "
+            "calling himself the ___ of Life (5)."
+        ),
+        "hindi": (
+            "बेतलेहेम का अर्थ \"___ का घर\" है। यीशु ने स्वयं को जीवन की ___ कहा। (5)"
+        ),
+        "tamil": (
+            "பெத்லெகேம் என்பதன் பொருள் \"___ வீடு\" என்பதாகும். இயேசு தம்மை "
+            "ஜீவனின் ___ என்று அழைத்தார். (5)"
+        ),
     },
     {
         "id": 9,
         "answer": "FEAR NOT",
         "grid_answer": "FEARNOT",
-        "length_label": "7 LETTERS (4, 3)",
-        "difficulty": "EASY",
+        "length_label": "4, 3 LETTERS",
+        "difficulty": "MEDIUM",
         "reference": "Luke 1:13; Luke 1:30; Matthew 1:20; Luke 2:10",
-        "en": "The two-word opening line angels gave to Zechariah, Mary, Joseph, and the shepherds (4, 3).",
-        "hi": "जकर्याह, मरियम, यूसुफ़ और चरवाहों को स्वर्गदूतों ने सबसे पहले कौन-से दो शब्द कहे? (4, 3)",
-        "ta": "சகரியா, மரியாள், யோசேப்பு மற்றும் மேய்ப்பர்களிடம் தூதர்கள் முதலில் கூறிய இரண்டு வார்த்தைகள் என்ன? (4, 3)",
+        "english": (
+            "The two-word opening line angels gave to Zechariah, Mary, Joseph, "
+            "and the shepherds (4, 3)."
+        ),
+        "hindi": (
+            "जकर्याह, मरियम, यूसुफ़ और चरवाहों को स्वर्गदूतों ने सबसे पहले कौन-से "
+            "दो शब्द कहे? (4, 3)"
+        ),
+        "tamil": (
+            "சகரியா, மரியாள், யோசேப்பு மற்றும் மேய்ப்பர்களிடம் தூதர்கள் முதலில் "
+            "கூறிய இரண்டு வார்த்தைகள் என்ன? (4, 3)"
+        ),
     },
     {
         "id": 10,
@@ -126,459 +201,476 @@ CLUES = [
         "length_label": "4 LETTERS",
         "difficulty": "EASY",
         "reference": "John 1:14",
-        "en": 'The Gospel that declares "The Word became flesh" but skips the manger, shepherds, and wise men entirely (4).',
-        "hi": 'कौन-सा सुसमाचार घोषित करता है कि "वचन देहधारी हुआ", लेकिन चरनी, चरवाहों और ज्योतिषियों की घटनाओं का वर्णन नहीं करता? (4)',
-        "ta": '"வார்த்தை மாம்சமானார்" என்று அறிவிக்கும், ஆனால் முன்னணை, மேய்ப்பர்கள் மற்றும் சாஸ்திரிகளைப் பற்றிய நிகழ்வுகளைக் குறிப்பிடாத சுவிசேஷம் எது? (4)',
+        "english": (
+            "The Gospel that declares \"The Word became flesh\" but skips the "
+            "manger, shepherds, and wise men entirely (4)."
+        ),
+        "hindi": (
+            "कौन-सा सुसमाचार घोषित करता है कि \"वचन देहधारी हुआ\", लेकिन चरनी, "
+            "चरवाहों और ज्योतिषियों की घटनाओं का वर्णन नहीं करता? (4)"
+        ),
+        "tamil": (
+            "\"வார்த்தை மாம்சமானார்\" என்று அறிவிக்கும், ஆனால் முன்னணை, "
+            "மேய்ப்பர்கள் மற்றும் சாஸ்திரிகளைப் பற்றிய நிகழ்வுகளைக் குறிப்பிடாத "
+            "சுவிசேஷம் எது? (4)"
+        ),
     },
 ]
 
-CLUE_BY_ID = {c["id"]: c for c in CLUES}
-
 
 # ---------------------------------------------------------------------------
-# CROSSWORD PLACEMENT ALGORITHM (BACKTRACKING INTERLOCKING SOLVER)
+# CROSSWORD PLACEMENT ALGORITHM
 # ---------------------------------------------------------------------------
-def build_connecting_crossword(connecting_word: str, clues: list[dict]) -> dict:
+@st.cache_data
+def build_crossword_grid(connecting_word: str, clues: List[Dict]) -> Dict:
     """
-    Assigns each vertical (Down) clue to a column of `connecting_word`
-    using backtracking so that every column's word contains the exact
-    matching letter at the horizontal connecting row.
+    Algorithmically assigns each vertical (Down) clue to a unique column of the
+    horizontal connecting word using backtracking search, computes balanced
+    vertical offsets, and verifies every intersecting letter.
     """
-    n = len(connecting_word)
-    assert n == len(clues), "Connecting word length must match clue count."
-
-    # Sort clues by fewest valid target columns first (MRV heuristic)
-    # so backtracking finds a balanced placement immediately.
-    used_clues = set()
-    assignment: list[tuple[dict, int] | None] = [None] * n
-
-    def pick_balanced_index(word: str, target_char: str) -> list[int]:
-        indices = [i for i, ch in enumerate(word) if ch == target_char]
-        # Prefer indices closest to the middle of the word for a balanced grid
-        mid = (len(word) - 1) / 2.0
-        indices.sort(key=lambda idx: abs(idx - mid))
-        return indices
+    spine = connecting_word.upper()
+    num_cols = len(spine)
+    used_clue_ids = set()
+    assignment: List[Optional[Tuple[Dict, int]]] = [None] * num_cols
 
     def backtrack(col: int) -> bool:
-        if col == n:
+        if col == num_cols:
             return True
-        target_char = connecting_word[col]
+        target_char = spine[col]
         for clue in clues:
-            if clue["id"] in used_clues:
+            cid = clue["id"]
+            if cid in used_clue_ids:
                 continue
-            word = clue["grid_answer"]
-            if target_char in word:
-                for idx in pick_balanced_index(word, target_char):
-                    used_clues.add(clue["id"])
-                    assignment[col] = (clue, idx)
-                    if backtrack(col + 1):
-                        return True
-                    assignment[col] = None
-                    used_clues.remove(clue["id"])
+            word = clue["grid_answer"].upper()
+            # Prefer a match closer to the middle of the word for a balanced silhouette
+            match_indices = [i for i, ch in enumerate(word) if ch == target_char]
+            match_indices.sort(key=lambda idx: abs(idx - (len(word) - 1) / 2))
+            for idx in match_indices:
+                used_clue_ids.add(cid)
+                assignment[col] = (clue, idx)
+                if backtrack(col + 1):
+                    return True
+                used_clue_ids.remove(cid)
+                assignment[col] = None
         return False
 
     if not backtrack(0):
-        raise ValueError("Unable to intersect all clues with the connecting word.")
+        raise ValueError(
+            f"Could not place all clues to intersect '{connecting_word}'."
+        )
 
-    # Compute grid bounds
-    max_above = max(idx for _, idx in assignment)
-    max_below = max(len(clue["grid_answer"]) - 1 - idx for clue, idx in assignment)
-    total_rows = max_above + 1 + max_below
-    connect_row = max_above
+    # Calculate grid dimensions around the horizontal spine
+    spine_row = max(match_idx for _, match_idx in assignment)  # type: ignore
+    max_below = max(
+        len(clue["grid_answer"]) - 1 - match_idx
+        for clue, match_idx in assignment  # type: ignore
+    )
+    num_rows = spine_row + max_below + 1
 
-    # Build 2D matrix of cell metadata
-    grid = [[None for _ in range(n)] for _ in range(total_rows)]
-    col_by_clue_id = {}
+    # Populate grid cells and validate every intersection
+    grid: List[List[Optional[Dict]]] = [
+        [None for _ in range(num_cols)] for _ in range(num_rows)
+    ]
+    placements: Dict[int, Dict] = {}
 
-    for col, (clue, intersect_idx) in enumerate(assignment):
-        word = clue["grid_answer"]
-        start_row = connect_row - intersect_idx
-        col_by_clue_id[clue["id"]] = col
+    for col, item in enumerate(assignment):
+        clue, match_idx = item  # type: ignore
+        word = clue["grid_answer"].upper()
+        start_row = spine_row - match_idx
 
-        # Verify intersection integrity
-        assert word[intersect_idx] == connecting_word[col], "Intersection mismatch!"
+        # Strict intersection verification
+        assert word[match_idx] == spine[col], (
+            f"Intersection mismatch at col {col}: {word[match_idx]} != {spine[col]}"
+        )
+
+        placements[clue["id"]] = {
+            "col": col,
+            "start_row": start_row,
+            "match_idx": match_idx,
+            "word": word,
+        }
 
         for offset, ch in enumerate(word):
             r = start_row + offset
             grid[r][col] = {
-                "letter": ch,
+                "char": ch,
                 "clue_id": clue["id"],
-                "is_connecting": (r == connect_row),
+                "is_spine": (r == spine_row),
                 "is_start": (offset == 0),
             }
 
     return {
-        "rows": total_rows,
-        "cols": n,
-        "connect_row": connect_row,
         "grid": grid,
-        "col_by_clue_id": col_by_clue_id,
+        "num_rows": num_rows,
+        "num_cols": num_cols,
+        "spine_row": spine_row,
+        "placements": placements,
     }
 
 
-CROSSWORD = build_connecting_crossword(CONNECTING_WORD, CLUES)
+CROSSWORD = build_crossword_grid(CONNECTING_WORD, CLUES_DATA)
 
 
 # ---------------------------------------------------------------------------
 # SESSION STATE INITIALIZATION
 # ---------------------------------------------------------------------------
-def init_state():
+def init_state() -> None:
     defaults = {
-        "current_clue_id": 1,
-        "solved_ids": set(),
-        "host_revealed_ids": set(),
+        "current_clue_idx": 0,  # 0..9 index into CLUES_DATA
+        "solved_ids": set(),  # set of solved clue IDs (1..10)
+        "revealed_ids": set(),  # subset solved via Host Reveal
         "score": 0,
         "sound_on": True,
-        "feedback": None,  # ("success" | "error" | "host", message)
-        "sound_trigger": None,  # ("correct" | "wrong" | "victory", nonce)
-        "sound_nonce": 0,
-        "victory_celebrated": False,
+        "feedback": None,  # ("success" | "error" | "info", message)
+        "sound_event": None,  # ("correct" | "wrong" | "victory", nonce)
+        "celebrated": False,
     }
     for k, v in defaults.items():
         if k not in st.session_state:
             st.session_state[k] = v
 
 
-def reset_game():
-    st.session_state.current_clue_id = 1
+init_state()
+
+
+def normalize_answer(text: str) -> str:
+    return re.sub(r"[^A-Za-z]", "", text).upper()
+
+
+def trigger_sound(kind: str) -> None:
+    if st.session_state.sound_on:
+        st.session_state.sound_event = (kind, time.time())
+
+
+def reset_game() -> None:
+    st.session_state.current_clue_idx = 0
     st.session_state.solved_ids = set()
-    st.session_state.host_revealed_ids = set()
+    st.session_state.revealed_ids = set()
     st.session_state.score = 0
     st.session_state.feedback = None
-    st.session_state.sound_trigger = None
-    st.session_state.victory_celebrated = False
-    for c in CLUES:
+    st.session_state.sound_event = None
+    st.session_state.celebrated = False
+    for c in CLUES_DATA:
         key = f"ans_input_{c['id']}"
         if key in st.session_state:
             st.session_state[key] = ""
 
 
-def normalize_answer(text: str) -> str:
-    return re.sub(r"[^A-Za-z]", "", text or "").upper()
-
-
-def trigger_sound(kind: str):
-    st.session_state.sound_nonce += 1
-    st.session_state.sound_trigger = (kind, st.session_state.sound_nonce)
-
-
-def select_clue(clue_id: int):
-    st.session_state.current_clue_id = clue_id
-    st.session_state.feedback = None
-
-
-def handle_check_answer(clue: dict, user_input: str):
-    if clue["id"] in st.session_state.solved_ids:
-        return
-    cleaned = normalize_answer(user_input)
-    expected = normalize_answer(clue["grid_answer"])
-    if not cleaned:
-        st.session_state.feedback = ("error", "Please type your English answer first.")
-        return
-
-    if cleaned == expected:
-        st.session_state.solved_ids.add(clue["id"])
-        pts = {"EASY": 100, "MEDIUM": 150, "HARD": 200}.get(clue["difficulty"], 100)
-        st.session_state.score += pts
-        st.session_state.feedback = (
-            "success",
-            f"Correct! +{pts} pts — {clue['answer']} ({clue['reference']})",
-        )
-        if len(st.session_state.solved_ids) == len(CLUES):
-            trigger_sound("victory")
-        else:
-            trigger_sound("correct")
-    else:
-        st.session_state.feedback = (
-            "error",
-            "Not quite! Check the letter count and try again.",
-        )
-        trigger_sound("wrong")
-
-
-def handle_host_reveal(clue: dict):
-    if clue["id"] not in st.session_state.solved_ids:
-        st.session_state.solved_ids.add(clue["id"])
-        st.session_state.host_revealed_ids.add(clue["id"])
-        st.session_state.feedback = (
-            "host",
-            f"Host revealed: {clue['answer']} ({clue['reference']})",
-        )
-        if len(st.session_state.solved_ids) == len(CLUES):
-            trigger_sound("victory")
-        else:
-            trigger_sound("correct")
-
-
-init_state()
-
-
 # ---------------------------------------------------------------------------
-# WEB AUDIO SOUND EFFECTS (SELF-CONTAINED, NO EXTERNAL AUDIO FILES)
+# SOUND EFFECT PLAYER (WEB AUDIO API - ZERO EXTERNAL FILES)
 # ---------------------------------------------------------------------------
-def play_sound_component():
-    if not st.session_state.sound_on or not st.session_state.sound_trigger:
+def render_sound_player() -> None:
+    event = st.session_state.sound_event
+    if not event or not st.session_state.sound_on:
         return
-    kind, nonce = st.session_state.sound_trigger
-    st.session_state.sound_trigger = None
-
-    js = f"""
+    kind, nonce = event
+    js_script = f"""
     <script>
+    // nonce: {nonce}
     (function() {{
-        // Nonce: {nonce}
         try {{
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
             if (!AudioCtx) return;
             const ctx = new AudioCtx();
             const now = ctx.currentTime;
 
-            function tone(freq, start, dur, type='sine', vol=0.14) {{
+            function playTone(freq, start, dur, type='sine', vol=0.18) {{
                 const osc = ctx.createOscillator();
                 const gain = ctx.createGain();
                 osc.type = type;
-                osc.frequency.setValueAtTime(freq, start);
-                gain.gain.setValueAtTime(vol, start);
-                gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+                osc.frequency.setValueAtTime(freq, now + start);
+                gain.gain.setValueAtTime(vol, now + start);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + start + dur);
                 osc.connect(gain);
                 gain.connect(ctx.destination);
-                osc.start(start);
-                osc.stop(start + dur);
+                osc.start(now + start);
+                osc.stop(now + start + dur);
             }}
 
             if ("{kind}" === "correct") {{
-                tone(523.25, now, 0.14, 'triangle', 0.16);
-                tone(659.25, now + 0.10, 0.16, 'triangle', 0.16);
-                tone(783.99, now + 0.20, 0.28, 'triangle', 0.18);
+                playTone(523.25, 0.00, 0.16, 'triangle', 0.22); // C5
+                playTone(659.25, 0.12, 0.16, 'triangle', 0.22); // E5
+                playTone(783.99, 0.24, 0.30, 'triangle', 0.25); // G5
             }} else if ("{kind}" === "wrong") {{
-                tone(220.0, now, 0.16, 'sawtooth', 0.10);
-                tone(185.0, now + 0.14, 0.22, 'sawtooth', 0.10);
+                playTone(220.00, 0.00, 0.18, 'sawtooth', 0.14);
+                playTone(185.00, 0.16, 0.26, 'sawtooth', 0.14);
             }} else if ("{kind}" === "victory") {{
                 const notes = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50];
-                const times = [0, 0.12, 0.24, 0.38, 0.56, 0.68];
-                const durs  = [0.12, 0.12, 0.14, 0.18, 0.12, 0.45];
-                notes.forEach((f, i) => tone(f, now + times[i], durs[i], 'triangle', 0.18));
+                const times = [0.0, 0.14, 0.28, 0.42, 0.62, 0.78];
+                notes.forEach((n, i) => playTone(n, times[i], 0.35, 'triangle', 0.24));
             }}
         }} catch (e) {{}}
     }})();
     </script>
     """
-    components.html(js, height=0, width=0)
+    components.html(js_script, height=0, width=0)
+    # Clear so it doesn't replay on unrelated interactions
+    st.session_state.sound_event = None
 
 
 # ---------------------------------------------------------------------------
-# GLOBAL FESTIVE CSS STYLING
+# FESTIVE CSS, WORKING CHRISTMAS LIGHTS & HIGHLIGHTED SNOWFALL
 # ---------------------------------------------------------------------------
-def inject_css():
+def inject_styles_and_decorations() -> None:
+    # Build 26 twinkling Christmas light bulbs across the top
+    bulb_colors = ["#ff4d4d", "#ffd166", "#2ecc71", "#38bdf8"]
+    bulbs_html = "".join(
+        f'<span class="bulb" style="--c:{bulb_colors[i % 4]}; --d:{(i % 4) * 0.35:.2f}s;"></span>'
+        for i in range(26)
+    )
+
+    # Build 36 highlighted snowflakes with varied sizes, glow, speed & horizontal drift
+    snow_chars = ["❄", "❅", "❆", "✦", "•"]
+    flakes_html = []
+    for i in range(36):
+        left = (i * 2.85) % 100
+        size = 10 + (i % 5) * 4  # 10px to 26px
+        dur = 7 + (i % 7) * 2.2  # 7s to 20.2s
+        delay = -(i * 0.9) % 18
+        opacity = 0.55 + (i % 4) * 0.14
+        char = snow_chars[i % len(snow_chars)]
+        flakes_html.append(
+            f'<div class="snowflake" style="left:{left:.1f}%; font-size:{size}px; '
+            f'animation-duration:{dur:.1f}s; animation-delay:{delay:.1f}s; '
+            f'opacity:{opacity:.2f};">{char}</div>'
+        )
+    snow_overlay = f'<div class="snow-container" aria-hidden="true">{"".join(flakes_html)}</div>'
+    lights_bar = f'<div class="lights-strand" aria-hidden="true">{bulbs_html}</div>'
+
     css = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Inter:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Tamil:wght@400;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Tamil:wght@400;600;700&display=swap');
 
 :root {
-    --bg-deep: #071912;
-    --bg-card: #0c261b;
-    --bg-panel: #102f22;
-    --border-gold: rgba(245, 197, 66, 0.35);
-    --gold: #f5c542;
-    --gold-soft: #fde68a;
-    --tile-green: #1b6b3a;
-    --tile-green-hidden: #124026;
-    --tile-red: #c82829;
-    --tile-red-hidden: #8b1e1f;
-    --text-main: #f3f7f4;
-    --text-muted: #a7c4b5;
+    --bg-dark: #051610;
+    --bg-mid: #0a251a;
+    --panel-bg: rgba(10, 35, 25, 0.90);
+    --panel-border: rgba(244, 196, 78, 0.28);
+    --gold: #f4c44e;
+    --gold-bright: #ffe082;
+    --tile-green: #18794e;
+    --tile-green-dark: #0f3a27;
+    --tile-red: #d93025;
+    --tile-red-dark: #7a1c17;
 }
 
-/* Hide Streamlit chrome */
-#MainMenu, footer, header[data-testid="stHeader"] {
-    visibility: hidden;
-    height: 0px;
-}
-
+/* Main App Background */
 .stApp {
-    background: radial-gradient(circle at 20% 10%, #113826 0%, #071912 65%, #04100b 100%);
-    color: var(--text-main);
-    font-family: 'Inter', 'Noto Sans Devanagari', 'Noto Sans Tamil', sans-serif;
+    background: radial-gradient(circle at 50% 0%, #103827 0%, #071e15 55%, #04110c 100%) !important;
+    color: #f4f7f5 !important;
+    font-family: 'Inter', 'Noto Sans Devanagari', 'Noto Sans Tamil', sans-serif !important;
+    overflow-x: hidden;
 }
 
+/* Hide Streamlit default chrome */
+header[data-testid="stHeader"] { background: transparent !important; }
+#MainMenu, footer { visibility: hidden; }
 .block-container {
-    padding-top: 0.6rem !important;
+    padding-top: 2.6rem !important;
     padding-bottom: 2rem !important;
     max-width: 1320px !important;
+    position: relative;
+    z-index: 2;
 }
 
-/* Twinkling Christmas Lights String */
-.lights-bar {
+/* Working Festive Christmas String Lights */
+.lights-strand {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 36px;
     display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 6px 14px 10px 14px;
-    margin-bottom: 8px;
-    border-top: 2px solid rgba(255,255,255,0.14);
-    overflow: hidden;
+    justify-content: space-around;
+    align-items: flex-start;
+    z-index: 9999;
+    pointer-events: none;
+    border-top: 3px solid #163325;
+    background: linear-gradient(180deg, rgba(4,17,12,0.85) 0%, rgba(4,17,12,0) 100%);
 }
 .bulb {
-    width: 11px;
-    height: 14px;
-    border-radius: 50% 50% 55% 55%;
-    display: inline-block;
-    animation: twinkle 2.2s infinite ease-in-out alternate;
+    position: relative;
+    width: 12px;
+    height: 18px;
+    margin-top: 4px;
+    border-radius: 50% 50% 50% 50% / 38% 38% 62% 62%;
+    background: var(--c);
+    box-shadow: 0 0 10px var(--c), 0 0 22px var(--c);
+    animation: twinkle 1.8s infinite ease-in-out var(--d);
 }
-.bulb.r { background: #ef4444; box-shadow: 0 0 10px #ef4444; animation-delay: 0.1s; }
-.bulb.y { background: #facc15; box-shadow: 0 0 10px #facc15; animation-delay: 0.5s; }
-.bulb.g { background: #22c55e; box-shadow: 0 0 10px #22c55e; animation-delay: 0.9s; }
-.bulb.b { background: #38bdf8; box-shadow: 0 0 10px #38bdf8; animation-delay: 1.3s; }
-.bulb.o { background: #fb923c; box-shadow: 0 0 10px #fb923c; animation-delay: 1.7s; }
-
+.bulb::before {
+    content: "";
+    position: absolute;
+    top: -5px;
+    left: 3px;
+    width: 6px;
+    height: 6px;
+    background: #243b30;
+    border-radius: 2px;
+}
 @keyframes twinkle {
-    0% { opacity: 0.45; transform: scale(0.92); }
-    100% { opacity: 1; transform: scale(1.08); }
+    0%, 100% { opacity: 1; transform: scale(1.06); filter: brightness(1.25); }
+    50% { opacity: 0.42; transform: scale(0.92); filter: brightness(0.75); }
 }
 
-/* Subtle Falling Snowflakes */
-.snow-wrap {
+/* Highlighted Snowfall Overlay */
+.snow-container {
     position: fixed;
-    top: 0; left: 0; width: 100%; height: 100%;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
     pointer-events: none;
-    z-index: 0;
+    z-index: 9998;
     overflow: hidden;
 }
-.flake {
+.snowflake {
     position: absolute;
-    top: -10px;
-    color: rgba(255, 255, 255, 0.35);
-    font-size: 12px;
-    animation: snowfall linear infinite;
+    top: -10vh;
+    color: #ffffff;
+    text-shadow: 0 0 8px rgba(255, 255, 255, 0.95), 0 0 16px rgba(173, 216, 255, 0.85);
+    user-select: none;
+    animation-name: snowfall;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
 }
 @keyframes snowfall {
-    0% { transform: translateY(-10px) translateX(0px); opacity: 0; }
-    15% { opacity: 0.55; }
-    85% { opacity: 0.45; }
-    100% { transform: translateY(100vh) translateX(25px); opacity: 0; }
+    0% { transform: translateY(0vh) translateX(0px) rotate(0deg); }
+    25% { transform: translateY(28vh) translateX(18px) rotate(90deg); }
+    50% { transform: translateY(56vh) translateX(-14px) rotate(180deg); }
+    75% { transform: translateY(84vh) translateX(16px) rotate(270deg); }
+    100% { transform: translateY(112vh) translateX(-8px) rotate(360deg); }
 }
 
-/* Title Header Card */
-.title-card {
-    background: linear-gradient(135deg, rgba(16, 47, 34, 0.95), rgba(10, 32, 23, 0.95));
-    border: 1.5px solid var(--border-gold);
-    border-radius: 14px;
-    padding: 16px 22px;
+/* Header Card */
+.hero-header {
+    background: linear-gradient(135deg, rgba(14, 46, 33, 0.95), rgba(8, 28, 20, 0.95));
+    border: 1px solid var(--panel-border);
+    border-radius: 16px;
+    padding: 16px 24px 12px 24px;
     margin-bottom: 14px;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
 }
-.game-title {
-    font-family: 'Cinzel', serif;
+.hero-title {
+    font-family: 'Cinzel', serif !important;
     font-size: clamp(1.35rem, 2.6vw, 2.15rem);
     font-weight: 800;
     color: var(--gold);
-    letter-spacing: 1px;
+    letter-spacing: 1.5px;
+    text-shadow: 0 2px 12px rgba(244, 196, 78, 0.35);
     margin: 0;
-    text-shadow: 0 2px 12px rgba(245, 197, 66, 0.35);
 }
-.game-subtitle {
-    color: var(--text-muted);
-    font-size: 0.9rem;
+.hero-subtitle {
+    color: #b7d3c4;
+    font-size: 0.92rem;
     margin-top: 4px;
 }
 
 /* Status Pills */
-.pill-row {
+.status-row {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
     align-items: center;
-    margin-top: 10px;
+    margin-top: 8px;
+}
+.pill-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 14px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    border: 1px solid rgba(255,255,255,0.16);
 }
 .pill-solved {
-    background: linear-gradient(135deg, #991b1b, #7f1d1d);
-    border: 1px solid #f87171;
+    background: linear-gradient(90deg, #9b2226, #c92a2a);
     color: #fff;
-    font-weight: 700;
-    font-size: 0.85rem;
-    padding: 5px 14px;
-    border-radius: 999px;
+    border-color: rgba(255, 190, 118, 0.45);
 }
 .pill-score {
-    background: linear-gradient(135deg, #854d0e, #713f12);
-    border: 1px solid #facc15;
-    color: #fef9c3;
-    font-weight: 700;
-    font-size: 0.85rem;
-    padding: 5px 14px;
-    border-radius: 999px;
+    background: rgba(244, 196, 78, 0.16);
+    color: var(--gold-bright);
+    border-color: rgba(244, 196, 78, 0.45);
 }
 
-/* Panel Containers */
+/* Panels */
 .panel-box {
-    background: rgba(12, 38, 27, 0.92);
-    border: 1.5px solid var(--border-gold);
-    border-radius: 14px;
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 16px;
     padding: 18px;
-    box-shadow: 0 10px 28px rgba(0,0,0,0.4);
-}
-.grid-caption {
-    text-align: center;
-    color: var(--gold);
-    font-size: 0.8rem;
-    font-weight: 700;
-    letter-spacing: 0.8px;
-    margin-bottom: 14px;
-    text-transform: uppercase;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
 }
 
 /* Crossword Grid */
-.cw-scroll {
-    overflow-x: auto;
-    padding-bottom: 6px;
+.grid-banner {
+    text-align: center;
+    color: var(--gold);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 1.1px;
+    margin-bottom: 14px;
+    text-transform: uppercase;
 }
-.cw-grid {
-    display: grid;
-    grid-template-columns: repeat(10, minmax(30px, 44px));
-    gap: 5px;
+.cw-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    display: flex;
     justify-content: center;
+    padding: 6px 0 10px 0;
+}
+.cw-table {
+    border-collapse: separate;
+    border-spacing: 5px;
     margin: 0 auto;
 }
 .cw-empty {
-    width: 100%;
-    aspect-ratio: 1 / 1;
+    width: 42px;
+    height: 42px;
+    background: transparent;
+    border: none;
 }
 .cw-cell {
-    position: relative;
-    width: 100%;
-    aspect-ratio: 1 / 1;
+    width: 42px;
+    height: 42px;
     border-radius: 7px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    text-align: center;
+    vertical-align: middle;
+    position: relative;
     font-weight: 800;
-    font-size: clamp(0.85rem, 1.5vw, 1.15rem);
+    font-size: 1.12rem;
     color: #ffffff;
-    user-select: none;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    transition: all 0.25s ease;
+    box-sizing: border-box;
 }
-.cw-cell.normal-hidden {
-    background: var(--tile-green-hidden);
-    border: 1.5px solid rgba(52, 211, 153, 0.35);
+.cw-cell-hidden {
+    background: var(--tile-green-dark);
+    border: 1.5px solid rgba(56, 176, 110, 0.42);
+    color: transparent;
 }
-.cw-cell.normal-solved {
-    background: linear-gradient(145deg, #228b4a, #155c30);
+.cw-cell-solved {
+    background: linear-gradient(145deg, #219653, #156d3d);
     border: 1.5px solid #4ade80;
-    box-shadow: 0 3px 10px rgba(34, 197, 94, 0.28);
+    box-shadow: 0 3px 10px rgba(33, 150, 83, 0.42);
 }
-.cw-cell.connect-hidden {
+.cw-cell-spine-hidden {
     background: linear-gradient(145deg, #991b1b, #7f1d1d);
-    border: 1.5px solid #f87171;
-    box-shadow: 0 0 10px rgba(239, 68, 68, 0.35);
+    border: 2px solid #f87171;
+    box-shadow: 0 0 12px rgba(239, 68, 68, 0.45);
+    color: rgba(255, 255, 255, 0.25);
 }
-.cw-cell.connect-solved {
-    background: linear-gradient(145deg, #dc2626, #991b1b);
-    border: 2px solid #fde047;
-    box-shadow: 0 0 14px rgba(239, 68, 68, 0.6);
+.cw-cell-spine-solved {
+    background: linear-gradient(145deg, #ef4444, #b91c1c);
+    border: 2px solid #fca5a5;
+    box-shadow: 0 0 16px rgba(239, 68, 68, 0.75);
+    color: #ffffff;
 }
-.cw-cell.active-col {
-    outline: 2px solid #f5c542;
+.cw-cell-active {
+    outline: 2.5px solid var(--gold) !important;
     outline-offset: 1px;
-    transform: scale(1.03);
-    z-index: 2;
+    box-shadow: 0 0 14px rgba(244, 196, 78, 0.6) !important;
 }
 .cw-num {
     position: absolute;
@@ -586,7 +678,7 @@ def inject_css():
     left: 4px;
     font-size: 0.62rem;
     font-weight: 700;
-    color: #fde68a;
+    color: var(--gold-bright);
     line-height: 1;
 }
 
@@ -599,396 +691,387 @@ def inject_css():
     gap: 8px;
     margin-bottom: 14px;
 }
-.clue-title {
+.clue-heading {
     font-family: 'Cinzel', serif;
     font-size: 1.35rem;
-    font-weight: 800;
+    font-weight: 700;
     color: var(--gold);
     margin: 0;
 }
-.badges {
+.badge-group {
     display: flex;
     gap: 8px;
     align-items: center;
 }
-.badge {
+.meta-badge {
+    padding: 3px 10px;
+    border-radius: 999px;
     font-size: 0.72rem;
     font-weight: 700;
-    padding: 4px 10px;
-    border-radius: 999px;
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
+    letter-spacing: 0.6px;
 }
-.badge-easy { background: rgba(34,197,94,0.18); color: #86efac; border: 1px solid #22c55e; }
-.badge-medium { background: rgba(245,158,11,0.18); color: #fcd34d; border: 1px solid #f59e0b; }
-.badge-hard { background: rgba(239,68,68,0.18); color: #fca5a5; border: 1px solid #ef4444; }
-.badge-len { background: rgba(255,255,255,0.08); color: #e2e8f0; border: 1px solid rgba(255,255,255,0.22); }
+.diff-easy { background: rgba(46, 204, 113, 0.18); color: #4ade80; border: 1px solid #4ade80; }
+.diff-medium { background: rgba(244, 196, 78, 0.18); color: #fcd34d; border: 1px solid #fcd34d; }
+.diff-hard { background: rgba(248, 113, 113, 0.18); color: #fca5a5; border: 1px solid #f87171; }
+.len-badge { background: rgba(255, 255, 255, 0.08); color: #d8ece1; border: 1px solid rgba(255, 255, 255, 0.2); }
 
-/* Trilingual Clue Boxes */
+/* Multilingual Clue Cards */
 .lang-card {
-    background: rgba(6, 22, 16, 0.85);
+    background: rgba(5, 22, 16, 0.72);
     border-radius: 10px;
-    padding: 12px 14px;
-    margin-bottom: 10px;
-    border: 1px solid rgba(255,255,255,0.08);
+    padding: 12px 15px;
+    margin-bottom: 11px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    line-height: 1.55;
 }
-.lang-en { border-left: 4px solid #f5c542; }
-.lang-hi { border-left: 4px solid #f43f5e; }
-.lang-ta { border-left: 4px solid #22c55e; }
+.lang-en { border-left: 4px solid #f4c44e; }
+.lang-hi { border-left: 4px solid #ff6b81; font-family: 'Noto Sans Devanagari', sans-serif; }
+.lang-ta { border-left: 4px solid #2ecc71; font-family: 'Noto Sans Tamil', sans-serif; }
 
 .lang-label {
     font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.7px;
-    margin-bottom: 5px;
+    font-weight: 800;
+    letter-spacing: 0.9px;
     text-transform: uppercase;
+    margin-bottom: 4px;
 }
-.lang-en .lang-label { color: #f5c542; }
-.lang-hi .lang-label { color: #fb7185; }
-.lang-ta .lang-label { color: #4ade80; }
-
+.label-en { color: #f4c44e; }
+.label-hi { color: #ff6b81; }
+.label-ta { color: #4ade80; }
 .lang-text {
     font-size: 0.98rem;
-    line-height: 1.55;
-    color: #f8fafc;
+    color: #f3f8f5;
+    margin: 0;
 }
-.lang-hi .lang-text { font-family: 'Noto Sans Devanagari', sans-serif; font-size: 1.02rem; }
-.lang-ta .lang-text { font-family: 'Noto Sans Tamil', sans-serif; font-size: 0.98rem; }
 
-/* Answer Result Banner */
+/* Solved Answer Banner */
 .solved-banner {
     display: flex;
     justify-content: space-between;
     align-items: center;
     flex-wrap: wrap;
     gap: 8px;
-    background: rgba(21, 128, 61, 0.25);
-    border: 1.5px solid #4ade80;
+    background: rgba(24, 121, 78, 0.28);
+    border: 1px solid #4ade80;
     border-radius: 10px;
     padding: 10px 14px;
     margin: 10px 0 14px 0;
     color: #dcfce7;
     font-weight: 700;
 }
-.error-banner {
-    background: rgba(185, 28, 28, 0.25);
-    border: 1.5px solid #f87171;
-    border-radius: 10px;
-    padding: 10px 14px;
-    margin: 10px 0 14px 0;
-    color: #fee2e2;
-    font-weight: 600;
+.ref-chip {
+    background: rgba(5, 22, 16, 0.85);
+    color: var(--gold-bright);
+    border: 1px solid rgba(244, 196, 78, 0.5);
+    padding: 3px 10px;
+    border-radius: 8px;
+    font-size: 0.82rem;
 }
 
 /* Victory Celebration Card */
 .victory-card {
-    background: linear-gradient(135deg, rgba(153, 27, 27, 0.92), rgba(16, 47, 34, 0.96));
-    border: 2px solid #f5c542;
-    border-radius: 16px;
+    background: linear-gradient(135deg, rgba(185, 28, 28, 0.92), rgba(21, 109, 61, 0.92));
+    border: 2px solid var(--gold);
+    border-radius: 18px;
     padding: 24px;
-    margin-bottom: 18px;
     text-align: center;
-    box-shadow: 0 0 36px rgba(245, 197, 66, 0.35);
+    margin-bottom: 18px;
+    box-shadow: 0 0 35px rgba(244, 196, 78, 0.4);
 }
-.victory-title {
+.victory-card h2 {
     font-family: 'Cinzel', serif;
-    font-size: clamp(1.4rem, 3vw, 2.2rem);
-    color: #fde047;
+    color: var(--gold-bright);
     margin: 0 0 8px 0;
 }
-.victory-phrase {
-    display: inline-block;
-    background: #b91c1c;
-    border: 2px solid #fde047;
-    color: #fff;
-    font-weight: 800;
-    letter-spacing: 3px;
-    padding: 8px 20px;
-    border-radius: 999px;
-    font-size: 1.15rem;
-    margin: 8px 0 12px 0;
-}
 
-/* Streamlit Widget Polish */
+/* Streamlit Input & Button Styling */
 div[data-testid="stTextInput"] input {
-    background-color: #071a12 !important;
+    background-color: #061b13 !important;
     color: #ffffff !important;
-    border: 1.5px solid rgba(245, 197, 66, 0.45) !important;
-    border-radius: 8px !important;
-    font-weight: 700 !important;
+    border: 1.5px solid rgba(244, 196, 78, 0.45) !important;
+    border-radius: 9px !important;
+    font-weight: 600 !important;
     letter-spacing: 1px !important;
 }
 div.stButton > button, div[data-testid="stFormSubmitButton"] > button {
-    border-radius: 8px !important;
+    border-radius: 9px !important;
     font-weight: 700 !important;
-    transition: all 0.15s ease !important;
+    transition: transform 0.15s ease, filter 0.15s ease !important;
+}
+div.stButton > button:hover, div[data-testid="stFormSubmitButton"] > button:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.1);
+}
+
+/* Responsive Mobile Tweaks */
+@media (max-width: 768px) {
+    .cw-cell, .cw-empty { width: 30px; height: 30px; font-size: 0.88rem; }
+    .cw-table { border-spacing: 3px; }
+    .cw-num { font-size: 0.52rem; }
+    .hero-header { padding: 12px 14px; }
 }
 </style>
 """
-    st.markdown(css, unsafe_allow_html=True)
+    st.markdown(css + lights_bar + snow_overlay, unsafe_allow_html=True)
+
+
+inject_styles_and_decorations()
 
 
 # ---------------------------------------------------------------------------
-# DECORATIVE LIGHTS & SNOWFALL
+# GRID HTML RENDERER
 # ---------------------------------------------------------------------------
-def render_decorations():
-    colors = ["r", "y", "g", "b", "o"]
-    bulbs = "".join(f'<span class="bulb {colors[i % 5]}"></span>' for i in range(28))
-    st.markdown(f'<div class="lights-bar">{bulbs}</div>', unsafe_allow_html=True)
-
-    flakes = []
-    positions = [4, 11, 18, 26, 35, 44, 53, 62, 71, 80, 88, 95]
-    durations = [9, 13, 11, 15, 10, 14, 12, 16, 9.5, 13.5, 11.5, 14.5]
-    for i, left in enumerate(positions):
-        dur = durations[i]
-        delay = (i * 1.1) % 7
-        flakes.append(
-            f'<span class="flake" style="left:{left}%; animation-duration:{dur}s; animation-delay:{delay}s;">❄</span>'
-        )
-    st.markdown(f'<div class="snow-wrap">{"".join(flakes)}</div>', unsafe_allow_html=True)
-
-
-# ---------------------------------------------------------------------------
-# CROSSWORD GRID HTML RENDERER
-# ---------------------------------------------------------------------------
-def render_crossword_grid():
+def render_crossword_html(active_clue_id: int) -> str:
+    grid = CROSSWORD["grid"]
     solved = st.session_state.solved_ids
-    active_col = CROSSWORD["col_by_clue_id"][st.session_state.current_clue_id]
-    all_solved = len(solved) == len(CLUES)
 
-    cells_html = []
-    for r in range(CROSSWORD["rows"]):
-        for c in range(CROSSWORD["cols"]):
-            cell = CROSSWORD["grid"][r][c]
+    rows_html = []
+    for row in grid:
+        cells_html = []
+        for cell in row:
             if cell is None:
-                cells_html.append('<div class="cw-empty"></div>')
+                cells_html.append('<td class="cw-empty"></td>')
                 continue
 
-            is_solved = cell["clue_id"] in solved
-            is_conn = cell["is_connecting"]
-            is_active = (c == active_col) and (not all_solved)
+            cid = cell["clue_id"]
+            is_solved = cid in solved
+            is_spine = cell["is_spine"]
+            is_active = cid == active_clue_id
 
-            if is_conn:
-                cls = "connect-solved" if is_solved else "connect-hidden"
+            if is_spine:
+                cls = "cw-cell cw-cell-spine-solved" if is_solved else "cw-cell cw-cell-spine-hidden"
             else:
-                cls = "normal-solved" if is_solved else "normal-hidden"
+                cls = "cw-cell cw-cell-solved" if is_solved else "cw-cell cw-cell-hidden"
 
             if is_active:
-                cls += " active-col"
+                cls += " cw-cell-active"
 
-            num_html = f'<span class="cw-num">{cell["clue_id"]}</span>' if cell["is_start"] else ""
-            letter_html = html.escape(cell["letter"]) if is_solved else ""
+            num_html = f'<span class="cw-num">{cid}</span>' if cell["is_start"] else ""
+            letter = cell["char"] if is_solved else ("•" if is_spine else "")
+            cells_html.append(f'<td class="{cls}">{num_html}{letter}</td>')
 
-            cells_html.append(
-                f'<div class="cw-cell {cls}" title="Clue #{cell["clue_id"]} (Down)">{num_html}{letter_html}</div>'
-            )
+        rows_html.append(f"<tr>{''.join(cells_html)}</tr>")
 
-    grid_html = (
+    return (
         '<div class="panel-box">'
-        f'<div class="grid-caption">★ ALL ANSWERS GO VERTICALLY (DOWN) INTERSECTING "{CONNECTING_DISPLAY}" ★</div>'
-        '<div class="cw-scroll">'
-        f'<div class="cw-grid">{"".join(cells_html)}</div>'
-        '</div>'
-        '</div>'
+        f'<div class="grid-banner">★ ALL ANSWERS GO VERTICALLY (DOWN) INTERSECTING {CONNECTING_WORD} ★</div>'
+        f'<div class="cw-wrapper"><table class="cw-table">{"".join(rows_html)}</table></div>'
+        "</div>"
     )
-    st.markdown(grid_html, unsafe_allow_html=True)
 
 
 # ---------------------------------------------------------------------------
-# MAIN APP LAYOUT
+# HEADER & TOP CONTROLS
 # ---------------------------------------------------------------------------
-inject_css()
-render_decorations()
-
 solved_count = len(st.session_state.solved_ids)
-total_clues = len(CLUES)
-all_solved = solved_count == total_clues
+total_clues = len(CLUES_DATA)
 
-# Trigger balloons & snow once upon completing all 10 clues
-if all_solved and not st.session_state.victory_celebrated:
-    st.balloons()
-    st.snow()
-    st.session_state.victory_celebrated = True
+st.markdown(
+    f"""
+<div class="hero-header">
+  <div class="hero-title">🎄 CONNECTING – CHRISTMAS BIBLE CROSSWORD ⭐</div>
+  <div class="hero-subtitle">Theme: <em>"The Word Became Flesh" (John 1:14)</em> &nbsp;|&nbsp; Hidden Connecting Word: <strong>{CONNECTING_WORD if solved_count == total_clues else "• " * len(CONNECTING_WORD)}</strong></div>
+  <div class="status-row">
+    <span class="pill-badge pill-solved">✅ Solved: {solved_count} / {total_clues}</span>
+    <span class="pill-badge pill-score">⭐ Score: {st.session_state.score} pts</span>
+  </div>
+</div>
+""",
+    unsafe_allow_html=True,
+)
 
-# Top Header Bar
-head_left, head_right = st.columns([3.2, 1.3])
-with head_left:
+ctrl1, ctrl2, ctrl3 = st.columns([1.4, 1.4, 6])
+with ctrl1:
+    sound_label = "🔊 Sound: ON" if st.session_state.sound_on else "🔇 Sound: OFF"
+    if st.button(sound_label, use_container_width=True):
+        st.session_state.sound_on = not st.session_state.sound_on
+        st.rerun()
+with ctrl2:
+    if st.button("↻ Reset Game", use_container_width=True):
+        reset_game()
+        st.rerun()
+
+# ---------------------------------------------------------------------------
+# FINAL VICTORY CELEBRATION SCREEN (10/10 SOLVED)
+# ---------------------------------------------------------------------------
+if solved_count == total_clues:
+    if not st.session_state.celebrated:
+        st.balloons()
+        st.snow()
+        trigger_sound("victory")
+        st.session_state.celebrated = True
+
     st.markdown(
-        f'<div class="title-card">'
-        f'<h1 class="game-title">🎄 CONNECTING – CHRISTMAS BIBLE CROSSWORD ⭐</h1>'
-        f'<div class="game-subtitle">Theme: <em>"The Word Became Flesh"</em> (John 1:14) &nbsp;|&nbsp; Hidden Connecting Phrase: <strong>{CONNECTING_DISPLAY if all_solved else "• • • •  • •  • • • •"}</strong></div>'
-        f'<div class="pill-row">'
-        f'<span class="pill-solved">Solved: {solved_count} / {total_clues}</span>'
-        f'<span class="pill-score">⭐ Score: {st.session_state.score}</span>'
-        f'</div>'
-        f'</div>',
+        f"""
+<div class="victory-card">
+  <h2>🌟 MERRY CHRISTMAS! CROSSWORD COMPLETED! 🌟</h2>
+  <p style="font-size:1.08rem; margin:6px 0;">
+    You uncovered all 10 biblical clues and revealed the connecting word:
+    <strong style="color:#ffe082; letter-spacing:2px; font-size:1.25rem;"> {CONNECTING_WORD} </strong>
+  </p>
+  <p style="font-size:0.95rem; opacity:0.95; margin:4px 0;">
+    Final Score: <strong>{st.session_state.score} pts</strong> &nbsp;•&nbsp;
+    <em>"And the Word became flesh and dwelt among us." — John 1:14</em>
+  </p>
+</div>
+""",
         unsafe_allow_html=True,
     )
 
-with head_right:
-    st.write("")
-    c_snd, c_rst = st.columns(2)
-    with c_snd:
-        snd_label = "🔊 Sound: ON" if st.session_state.sound_on else "🔇 Sound: OFF"
-        if st.button(snd_label, use_container_width=True):
-            st.session_state.sound_on = not st.session_state.sound_on
-            st.rerun()
-    with c_rst:
-        if st.button("↻ Reset Game", use_container_width=True):
-            reset_game()
-            st.rerun()
+# ---------------------------------------------------------------------------
+# TWO-COLUMN MAIN INTERFACE
+# ---------------------------------------------------------------------------
+current_clue = CLUES_DATA[st.session_state.current_clue_idx]
+clue_id = current_clue["id"]
+is_current_solved = clue_id in st.session_state.solved_ids
 
-# Victory Banner (Shown when all 10 clues are solved)
-if all_solved:
-    st.markdown(
-        f'<div class="victory-card">'
-        f'<h2 class="victory-title">🌟 MERRY CHRISTMAS! PUZZLE COMPLETED! 🌟</h2>'
-        f'<div class="victory-phrase">{CONNECTING_DISPLAY}</div>'
-        f'<p style="color:#f1f5f9; font-size:1rem; margin:0 0 8px 0;">'
-        f'All 10 clues solved! Final Score: <strong>{st.session_state.score} pts</strong> &nbsp;•&nbsp; '
-        f'<em>"And the Word became flesh and dwelt among us." — John 1:14</em>'
-        f'</p>'
-        f'</div>',
-        unsafe_allow_html=True,
-    )
+left_col, right_col = st.columns([1.18, 1.0], gap="large")
 
-# Two-Column Main Game Area
-left_col, right_col = st.columns([1.15, 1.05], gap="large")
-
-# LEFT COLUMN: CROSSWORD GRID
+# LEFT COLUMN: INTERACTIVE CROSSWORD GRID
 with left_col:
-    render_crossword_grid()
+    st.markdown(render_crossword_html(clue_id), unsafe_allow_html=True)
 
-# RIGHT COLUMN: SELECTED CLUE & CONTROLS
+# RIGHT COLUMN: MULTILINGUAL CLUE & ANSWER PANEL
 with right_col:
-    clue = CLUE_BY_ID[st.session_state.current_clue_id]
-    is_solved = clue["id"] in st.session_state.solved_ids
-    diff_cls = f"badge-{clue['difficulty'].lower()}"
+    diff_cls = f"diff-{current_clue['difficulty'].lower()}"
 
-    # Clue Header + Simultaneous Trilingual Display
-    clue_html = (
-        '<div class="panel-box">'
-        '<div class="clue-header">'
-        f'<h2 class="clue-title">Clue {clue["id"]} (Down)</h2>'
-        '<div class="badges">'
-        f'<span class="badge {diff_cls}">{clue["difficulty"]}</span>'
-        f'<span class="badge badge-len">{clue["length_label"]}</span>'
-        '</div>'
-        '</div>'
-        '<div class="lang-card lang-en">'
-        f'<div class="lang-label">CLUE #{clue["id"]} &nbsp;•&nbsp; ENGLISH</div>'
-        f'<div class="lang-text">{html.escape(clue["en"])}</div>'
-        '</div>'
-        '<div class="lang-card lang-hi">'
-        f'<div class="lang-label">क्लू #{clue["id"]} &nbsp;•&nbsp; हिंदी (HINDI)</div>'
-        f'<div class="lang-text">{html.escape(clue["hi"])}</div>'
-        '</div>'
-        '<div class="lang-card lang-ta">'
-        f'<div class="lang-label">குறிப்பு #{clue["id"]} &nbsp;•&nbsp; தமிழ் (TAMIL)</div>'
-        f'<div class="lang-text">{html.escape(clue["ta"])}</div>'
-        '</div>'
-        '</div>'
+    st.markdown(
+        f"""
+<div class="panel-box">
+  <div class="clue-header">
+    <h3 class="clue-heading">Clue {clue_id} (Down)</h3>
+    <div class="badge-group">
+      <span class="meta-badge {diff_cls}">{current_clue['difficulty']}</span>
+      <span class="meta-badge len-badge">{current_clue['length_label']}</span>
+    </div>
+  </div>
+
+  <div class="lang-card lang-en">
+    <div class="lang-label label-en">ENGLISH &nbsp;•&nbsp; CLUE #{clue_id}</div>
+    <p class="lang-text">{current_clue['english']}</p>
+  </div>
+
+  <div class="lang-card lang-hi">
+    <div class="lang-label label-hi">हिंदी (HINDI) &nbsp;•&nbsp; संकेत #{clue_id}</div>
+    <p class="lang-text">{current_clue['hindi']}</p>
+  </div>
+
+  <div class="lang-card lang-ta">
+    <div class="lang-label label-ta">தமிழ் (TAMIL) &nbsp;•&nbsp; குறிப்பு #{clue_id}</div>
+    <p class="lang-text">{current_clue['tamil']}</p>
+  </div>
+</div>
+""",
+        unsafe_allow_html=True,
     )
-    st.markdown(clue_html, unsafe_allow_html=True)
 
-    st.write("")
+    st.write("")  # subtle vertical spacing
 
-    # Answer Submission Form
-    with st.form(key=f"form_clue_{clue['id']}", clear_on_submit=False):
-        inp_col, btn_col = st.columns([3, 1.3])
+    # ANSWER INPUT FORM
+    with st.form(key=f"answer_form_{clue_id}", clear_on_submit=False):
+        inp_col, btn_col = st.columns([2.4, 1.1])
         with inp_col:
-            user_ans = st.text_input(
-                "Type your answer in English:",
-                value=clue["answer"] if is_solved else "",
-                key=f"ans_input_{clue['id']}",
-                placeholder="Type English answer here...",
-                disabled=is_solved,
+            user_input = st.text_input(
+                "Type English Answer",
+                value=current_clue["answer"] if is_current_solved else "",
+                placeholder="Enter English answer...",
+                disabled=is_current_solved,
                 label_visibility="collapsed",
+                key=f"ans_input_{clue_id}",
             )
         with btn_col:
             submitted = st.form_submit_button(
                 "Check Answer",
                 type="primary",
+                disabled=is_current_solved,
                 use_container_width=True,
-                disabled=is_solved,
             )
-        if submitted and not is_solved:
-            handle_check_answer(clue, user_ans)
+
+    if submitted and not is_current_solved:
+        cleaned_user = normalize_answer(user_input)
+        cleaned_target = normalize_answer(current_clue["grid_answer"])
+        if cleaned_user == cleaned_target:
+            st.session_state.solved_ids.add(clue_id)
+            st.session_state.score += 100
+            st.session_state.feedback = (
+                "success",
+                f"Correct! '{current_clue['answer']}' revealed on the grid (+100 pts).",
+            )
+            trigger_sound("correct")
+            st.rerun()
+        else:
+            st.session_state.feedback = (
+                "error",
+                "Not quite! Check the letter count and try again.",
+            )
+            trigger_sound("wrong")
             st.rerun()
 
-    # Feedback & Biblical Reference (Shown ONLY after solved/revealed)
-    if is_solved:
-        tag = "Host Revealed" if clue["id"] in st.session_state.host_revealed_ids else "Answer"
+    # FEEDBACK & BIBLICAL REFERENCE (ONLY WHEN SOLVED / REVEALED)
+    if is_current_solved:
+        tag = "Host Revealed" if clue_id in st.session_state.revealed_ids else "Solved"
         st.markdown(
-            f'<div class="solved-banner">'
-            f'<span>✅ {tag}: {html.escape(clue["answer"])}</span>'
-            f'<span>📖 {html.escape(clue["reference"])}</span>'
-            f'</div>',
+            f"""
+<div class="solved-banner">
+  <span>✅ Answer: {current_clue['answer']} ({tag})</span>
+  <span class="ref-chip">📖 {current_clue['reference']}</span>
+</div>
+""",
             unsafe_allow_html=True,
         )
-    elif st.session_state.feedback and st.session_state.feedback[0] == "error":
-        st.markdown(
-            f'<div class="error-banner">❌ {html.escape(st.session_state.feedback[1])}</div>',
-            unsafe_allow_html=True,
-        )
+    elif st.session_state.feedback:
+        ftype, fmsg = st.session_state.feedback
+        if ftype == "error":
+            st.error(f"❄️ {fmsg}")
+        elif ftype == "success":
+            st.success(f"⭐ {fmsg}")
 
-    # Navigation & Host Controls Row
+    # NAVIGATION & HOST CONTROLS
     nav1, nav2, nav3 = st.columns([1, 1.55, 1])
     with nav1:
         if st.button("← Previous", use_container_width=True):
-            prev_id = 10 if clue["id"] == 1 else clue["id"] - 1
-            select_clue(prev_id)
+            st.session_state.current_clue_idx = (
+                st.session_state.current_clue_idx - 1
+            ) % total_clues
+            st.session_state.feedback = None
             st.rerun()
     with nav2:
         if st.button(
-            "🔓 Host Reveal / Mark Correct",
+            "💡 Host Reveal / Mark Correct",
+            disabled=is_current_solved,
             use_container_width=True,
-            disabled=is_solved,
         ):
-            handle_host_reveal(clue)
+            st.session_state.solved_ids.add(clue_id)
+            st.session_state.revealed_ids.add(clue_id)
+            st.session_state.score += 50
+            st.session_state.feedback = None
+            trigger_sound("correct")
             st.rerun()
     with nav3:
         if st.button("Next Clue →", use_container_width=True):
-            next_id = 1 if clue["id"] == 10 else clue["id"] + 1
-            select_clue(next_id)
+            st.session_state.current_clue_idx = (
+                st.session_state.current_clue_idx + 1
+            ) % total_clues
+            st.session_state.feedback = None
             st.rerun()
 
-    # Numbered Clue Navigation (1 to 10)
+    # NUMBERED CLUE NAVIGATION BAR (1 TO 10)
     st.markdown(
-        '<div style="color:#a7c4b5; font-size:0.78rem; font-weight:700; margin:12px 0 6px 0; letter-spacing:0.6px;">JUMP TO CLUE</div>',
+        "<div style='margin-top:12px; margin-bottom:6px; font-size:0.78rem; color:#9fc7b3; font-weight:700;'>JUMP TO CLUE:</div>",
         unsafe_allow_html=True,
     )
-    row1_cols = st.columns(5)
-    for i in range(5):
-        cid = i + 1
-        solved_flag = cid in st.session_state.solved_ids
-        is_curr = cid == st.session_state.current_clue_id
-        label = f"✓ {cid}" if solved_flag else f"{cid}"
-        with row1_cols[i]:
-            if st.button(
-                label,
-                key=f"nav_btn_{cid}",
-                type="primary" if is_curr else "secondary",
-                use_container_width=True,
-            ):
-                select_clue(cid)
+    num_cols = st.columns(10)
+    for idx, c in enumerate(CLUES_DATA):
+        cid = c["id"]
+        done = cid in st.session_state.solved_ids
+        is_sel = idx == st.session_state.current_clue_idx
+        label = f"✓{cid}" if done else str(cid)
+        btn_type = "primary" if is_sel else "secondary"
+        with num_cols[idx]:
+            if st.button(label, key=f"jump_{cid}", type=btn_type, use_container_width=True):
+                st.session_state.current_clue_idx = idx
+                st.session_state.feedback = None
                 st.rerun()
 
-    row2_cols = st.columns(5)
-    for i in range(5, 10):
-        cid = i + 1
-        solved_flag = cid in st.session_state.solved_ids
-        is_curr = cid == st.session_state.current_clue_id
-        label = f"✓ {cid}" if solved_flag else f"{cid}"
-        with row2_cols[i - 5]:
-            if st.button(
-                label,
-                key=f"nav_btn_{cid}",
-                type="primary" if is_curr else "secondary",
-                use_container_width=True,
-            ):
-                select_clue(cid)
-                st.rerun()
-
-# Play Sound Effect if triggered
-play_sound_component()
+# Render sound effect iframe if triggered
+render_sound_player()
