@@ -1,5 +1,6 @@
 from pathlib import Path
 import streamlit as st
+import streamlit.components.v1 as components
 
 st.set_page_config(
     page_title="CONNECTING — Christmas Bible Crossword",
@@ -8,8 +9,7 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
-# Remove default Streamlit chrome and padding for a clean full-screen projector view
-st.html(
+st.markdown(
     """
     <style>
         #MainMenu, footer, [data-testid="stHeader"] {
@@ -25,9 +25,11 @@ st.html(
         iframe {
             border: none;
             display: block;
+            width: 100% !important;
         }
     </style>
-    """
+    """,
+    unsafe_allow_html=True,
 )
 
 html_path = Path(__file__).parent / "index.html"
@@ -35,9 +37,5 @@ if not html_path.exists():
     st.error("Missing index.html — place it in the same folder as app.py.")
     st.stop()
 
-st.iframe(
-    html_path,
-    width="stretch",
-    height=820,
-    alt="CONNECTING Christmas Bible Crossword",
-)
+html_content = html_path.read_text(encoding="utf-8")
+components.html(html_content, height=860, scrolling=True)
