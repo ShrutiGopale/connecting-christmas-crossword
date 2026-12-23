@@ -8,7 +8,7 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
-# Style-only st.html goes into Streamlit's event container without taking up layout space
+# Remove default Streamlit chrome and padding for a clean full-screen projector view
 st.html(
     """
     <style>
@@ -38,6 +38,6 @@ if not html_path.exists():
 st.iframe(
     html_path,
     width="stretch",
-    height=880,
+    height=820,
     alt="CONNECTING Christmas Bible Crossword",
 )
